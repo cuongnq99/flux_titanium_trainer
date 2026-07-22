@@ -127,6 +127,8 @@ Mặc định script sẽ test `checkpoint-500`, `checkpoint-600`, `checkpoint-7
 
 Trong đó mỗi checkpoint có ảnh riêng, đồng thời có các file `compare_*.jpg` để xem cùng một prompt qua nhiều checkpoint.
 
+Nếu ảnh `wearing` hoặc `identity_stress` ra sai form kính, kiểm tra lại `PRODUCT_IDENTITY` và caption train trước khi kết luận checkpoint hỏng. Các prompt có người đeo/ngữ cảnh đời thường dễ làm FLUX quay về kính chung nếu caption chỉ mô tả `titanium eyeglasses` quá ngắn.
+
 Test tất cả checkpoint:
 
 ```bash

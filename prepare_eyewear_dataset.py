@@ -19,6 +19,7 @@ def args():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--trigger',required=True)
     p.add_argument('--product-class',default='titanium eyeglasses')
+    p.add_argument('--identity-description',default='',help='Mô tả cố định đặc điểm nhận dạng sản phẩm để nối vào caption')
     p.add_argument('--categories',nargs='+',default=list(DEFAULT_CATEGORIES))
     p.add_argument('--exclude-synthetic',action='store_true')
     p.add_argument('--max-synthetic-ratio',type=float,default=.15)
@@ -48,8 +49,11 @@ def main():
             if not cp.exists() or not cp.read_text(encoding='utf-8').strip():
                 skipped['missing_caption'].append(str(p)); continue
             caption=cp.read_text(encoding='utf-8').strip()
+            identity=a.identity_description.strip()
             if a.trigger.lower() not in caption.lower():
                 caption=f'{a.trigger} {a.product_class}, {caption}'
+            if identity and identity.lower() not in caption.lower():
+                caption=f'{caption}, {identity}'
             try:
                 with Image.open(p) as im:
                     im.verify()

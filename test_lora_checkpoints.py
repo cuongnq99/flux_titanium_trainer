@@ -10,12 +10,12 @@ from typing import Any
 
 
 DEFAULT_PROMPTS = {
-    "front": "studio product photograph of {base}, exact front view, clean white background, symmetrical frame",
-    "three_quarter": "studio product photograph of {base}, 45 degree three quarter view, accurate bridge and thin temples",
-    "side": "strict side profile product photograph of {base}, accurate hinge, temple length and ear tip, white background",
-    "wearing": "Asian adult wearing {base}, neutral expression, three quarter portrait, clean studio lighting",
-    "macro": "macro product photograph of the hinge and nose pad of {base}, realistic titanium texture",
-    "stress": "{base} worn by a different model outdoors in natural light, accurate product identity and proportions",
+    "front": "studio product photograph of {base}, {identity}, exact front view, clean white background, symmetrical frame, product catalog accuracy",
+    "three_quarter": "studio product photograph of {base}, {identity}, 45 degree three quarter view, accurate bridge, thin temples, product catalog accuracy",
+    "side": "strict side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+    "wearing": "controlled studio portrait of an Asian adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+    "macro": "macro product photograph of {base}, {identity}, hinge, clear nose pads, slim rim, realistic titanium texture, product catalog accuracy",
+    "identity_stress": "lifestyle product photograph of the same exact {base}, {identity}, eyeglasses clearly visible, natural light, preserve exact frame shape and proportions",
 }
 
 
@@ -115,6 +115,7 @@ def main() -> None:
     output_dir = Path(args.output_dir or env.get("OUTPUT_DIR", ""))
     trigger = args.trigger or env.get("TRIGGER") or "despoints_dp60"
     product_class = args.product_class or env.get("PRODUCT_CLASS") or "titanium eyeglasses"
+    identity = env.get("PRODUCT_IDENTITY") or product_class
     seed = args.seed if args.seed is not None else int(env.get("SEED", "6060"))
     project_dir = Path(__file__).resolve().parent
     product_code = env.get("PRODUCT_CODE", "product").lower()
@@ -126,9 +127,9 @@ def main() -> None:
 
     lora_dirs = resolve_lora_dirs(output_dir, args.checkpoints)
     base = f"{trigger} {product_class}"
-    prompts = {k: v.format(base=base) for k, v in DEFAULT_PROMPTS.items()}
+    prompts = {k: v.format(base=base, identity=identity) for k, v in DEFAULT_PROMPTS.items()}
     for idx, prompt in enumerate(args.prompt, start=1):
-        prompts[f"custom_{idx}"] = prompt.format(base=base)
+        prompts[f"custom_{idx}"] = prompt.format(base=base, identity=identity)
 
     print(f"Model: {model}")
     print(f"Output train: {output_dir}")
@@ -146,6 +147,7 @@ def main() -> None:
         "output_dir": str(output_dir),
         "trigger": trigger,
         "product_class": product_class,
+        "identity": identity,
         "seed": seed,
         "steps": args.steps,
         "guidance": args.guidance,
