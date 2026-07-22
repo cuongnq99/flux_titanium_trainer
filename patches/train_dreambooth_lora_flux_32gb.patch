@@ -239,3 +239,11 @@ diff --git a/examples/dreambooth/train_dreambooth_lora_flux.py b/examples/dreamb
  
          if args.push_to_hub:
              save_model_card(
+
+@@ -1999,7 +2059,8 @@
+         images = None
+-        del pipeline
++        if "pipeline" in locals():
++            del pipeline
+ 
+     accelerator.end_training()
