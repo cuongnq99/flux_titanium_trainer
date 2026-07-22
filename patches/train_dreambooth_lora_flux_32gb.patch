@@ -1,0 +1,241 @@
+diff --git a/examples/dreambooth/train_dreambooth_lora_flux.py b/examples/dreambooth/train_dreambooth_lora_flux.py
+--- a/examples/dreambooth/train_dreambooth_lora_flux.py
++++ b/examples/dreambooth/train_dreambooth_lora_flux.py
+@@ -32,6 +32,7 @@
+ 
+ import argparse
+ import copy
++import json
+ import itertools
+ import logging
+ import math
+@@ -52,7 +52,7 @@
+ from accelerate.utils import DistributedDataParallelKwargs, ProjectConfiguration, set_seed
+ from huggingface_hub import create_repo, upload_folder
+ from huggingface_hub.utils import insecure_hashlib
+-from peft import LoraConfig, set_peft_model_state_dict
++from peft import LoraConfig, prepare_model_for_kbit_training, set_peft_model_state_dict
+ from peft.utils import get_peft_model_state_dict
+ from PIL import Image
+ from PIL.ImageOps import exif_transpose
+@@ -65,6 +65,7 @@
+ import diffusers
+ from diffusers import (
+     AutoencoderKL,
++    BitsAndBytesConfig,
+     FlowMatchEulerDiscreteScheduler,
+     FluxPipeline,
+     FluxTransformer2DModel,
+@@ -273,6 +274,12 @@
+         help="Revision of pretrained model identifier from huggingface.co/models.",
+     )
+     parser.add_argument(
++        "--bnb_quantization_config_path",
++        type=str,
++        default=None,
++        help="Path to a BitsAndBytesConfig JSON file. Enables 4-bit QLoRA for the frozen transformer.",
++    )
++    parser.add_argument(
+         "--variant",
+         type=str,
+         default=None,
+@@ -1210,9 +1217,33 @@
+         revision=args.revision,
+         variant=args.variant,
+     )
++    # Load frozen FLUX weights directly in the training precision. Loading in float32
++    # and casting during the CPU-to-CUDA copy needs an extra temporary allocation that
++    # exceeds 32 GiB VRAM on RTX 5090-class GPUs.
++    weight_dtype = torch.float32
++    if accelerator.mixed_precision == "fp16":
++        weight_dtype = torch.float16
++    elif accelerator.mixed_precision == "bf16":
++        weight_dtype = torch.bfloat16
++
++    quantization_config = None
++    if args.bnb_quantization_config_path is not None:
++        with open(args.bnb_quantization_config_path, "r") as file:
++            config_kwargs = json.load(file)
++        if config_kwargs.get("load_in_4bit"):
++            config_kwargs["bnb_4bit_compute_dtype"] = weight_dtype
++        quantization_config = BitsAndBytesConfig(**config_kwargs)
++
+     transformer = FluxTransformer2DModel.from_pretrained(
+-        args.pretrained_model_name_or_path, subfolder="transformer", revision=args.revision, variant=args.variant
++        args.pretrained_model_name_or_path,
++        subfolder="transformer",
++        revision=args.revision,
++        variant=args.variant,
++        torch_dtype=weight_dtype,
++        quantization_config=quantization_config,
+     )
++    if quantization_config is not None:
++        transformer = prepare_model_for_kbit_training(transformer, use_gradient_checkpointing=False)
+ 
+     # We only train the additional adapter LoRA layers
+     transformer.requires_grad_(False)
+@@ -1227,14 +1258,6 @@
+         else:
+             raise ValueError("npu flash attention requires torch_npu extensions and is supported only on npu device ")
+ 
+-    # For mixed precision training we cast all non-trainable weights (vae, text_encoder and transformer) to half-precision
+-    # as these weights are only used for inference, keeping weights in full precision is not required.
+-    weight_dtype = torch.float32
+-    if accelerator.mixed_precision == "fp16":
+-        weight_dtype = torch.float16
+-    elif accelerator.mixed_precision == "bf16":
+-        weight_dtype = torch.bfloat16
+-
+     if torch.backends.mps.is_available() and weight_dtype == torch.bfloat16:
+         # due to pytorch#99272, MPS does not yet support bfloat16.
+         raise ValueError(
+@@ -1242,7 +1265,6 @@
+         )
+ 
+     vae.to(accelerator.device, dtype=weight_dtype)
+-    transformer.to(accelerator.device, dtype=weight_dtype)
+     text_encoder_one.to(accelerator.device, dtype=weight_dtype)
+     text_encoder_two.to(accelerator.device, dtype=weight_dtype)
+ 
+@@ -1516,11 +1538,37 @@
+                 args.class_prompt, text_encoders, tokenizers
+             )
+ 
+-    # Clear the memory here
+-    if not args.train_text_encoder and not train_dataset.custom_instance_prompts:
++    cached_prompt_embeddings = None
++    if not args.train_text_encoder and train_dataset.custom_instance_prompts:
++        # Encoding captions during every training step keeps both FLUX text encoders
++        # resident next to the transformer. That does not fit on common 32 GiB GPUs.
++        # Cache each unique caption on CPU before the transformer is moved to CUDA.
++        cached_prompt_embeddings = {}
++        unique_prompts = list(dict.fromkeys(prompt or args.instance_prompt for prompt in train_dataset.custom_instance_prompts))
++        text_encoder_batch_size = 4
++        for start in tqdm(
++            range(0, len(unique_prompts), text_encoder_batch_size),
++            desc="Caching text embeddings",
++            disable=not accelerator.is_local_main_process,
++        ):
++            prompt_batch = unique_prompts[start : start + text_encoder_batch_size]
++            batch_prompt_embeds, batch_pooled_prompt_embeds, batch_text_ids = compute_text_embeddings(
++                prompt_batch, text_encoders, tokenizers
++            )
++            for index, prompt in enumerate(prompt_batch):
++                cached_prompt_embeddings[prompt] = (
++                    batch_prompt_embeds[index : index + 1].cpu(),
++                    batch_pooled_prompt_embeds[index : index + 1].cpu(),
++                )
++            cached_text_ids = batch_text_ids.cpu()
++
++    # Clear the text encoders before moving the transformer to CUDA.
++    if not args.train_text_encoder:
+         del text_encoder_one, text_encoder_two, tokenizer_one, tokenizer_two
+         free_memory()
+ 
++
++    transformer.to(accelerator.device)
+     # If custom instance prompts are NOT provided (i.e. the instance prompt is used for all images),
+     # pack the statically computed variables appropriately here. This is so that we don't
+     # have to pass them to the dataloader.
+@@ -1704,9 +1752,13 @@
+                 # encode batch prompts when custom prompts are provided for each image -
+                 if train_dataset.custom_instance_prompts:
+                     if not args.train_text_encoder:
+-                        prompt_embeds, pooled_prompt_embeds, text_ids = compute_text_embeddings(
+-                            prompts, text_encoders, tokenizers
+-                        )
++                        prompt_embeds = torch.cat(
++                            [cached_prompt_embeddings[prompt][0] for prompt in prompts]
++                        ).to(accelerator.device, non_blocking=True)
++                        pooled_prompt_embeds = torch.cat(
++                            [cached_prompt_embeddings[prompt][1] for prompt in prompts]
++                        ).to(accelerator.device, non_blocking=True)
++                        text_ids = cached_text_ids.to(accelerator.device, non_blocking=True)
+                     else:
+                         tokens_one = tokenize_prompt(tokenizer_one, prompts, max_sequence_length=77)
+                         tokens_two = tokenize_prompt(
+@@ -1897,7 +1949,11 @@
+                 break
+ 
+         if accelerator.is_main_process:
+-            if args.validation_prompt is not None and epoch % args.validation_epochs == 0:
++            if (
++                args.bnb_quantization_config_path is None
++                and args.validation_prompt is not None
++                and epoch % args.validation_epochs == 0
++            ):
+                 # create pipeline
+                 if not args.train_text_encoder:
+                     text_encoder_one, text_encoder_two = load_text_encoders(text_encoder_cls_one, text_encoder_cls_two)
+@@ -1934,10 +1990,11 @@
+     if accelerator.is_main_process:
+         modules_to_save = {}
+         transformer = unwrap_model(transformer)
+-        if args.upcast_before_saving:
+-            transformer.to(torch.float32)
+-        else:
+-            transformer = transformer.to(weight_dtype)
++        if args.bnb_quantization_config_path is None:
++            if args.upcast_before_saving:
++                transformer.to(torch.float32)
++            else:
++                transformer = transformer.to(weight_dtype)
+         transformer_lora_layers = get_peft_model_state_dict(transformer)
+         modules_to_save["transformer"] = transformer
+ 
+@@ -1955,30 +2012,33 @@
+             **_collate_lora_metadata(modules_to_save),
+         )
+ 
+-        # Final inference
+-        # Load previous pipeline
+-        pipeline = FluxPipeline.from_pretrained(
+-            args.pretrained_model_name_or_path,
+-            revision=args.revision,
+-            variant=args.variant,
+-            torch_dtype=weight_dtype,
+-        )
+-        # load attention processors
+-        pipeline.load_lora_weights(args.output_dir)
+-
+-        # run inference
+-        images = []
+-        if args.validation_prompt and args.num_validation_images > 0:
+-            pipeline_args = {"prompt": args.validation_prompt}
+-            images = log_validation(
+-                pipeline=pipeline,
+-                args=args,
+-                accelerator=accelerator,
+-                pipeline_args=pipeline_args,
+-                epoch=epoch,
+-                is_final_validation=True,
++        # A full FLUX pipeline for final inference would coexist with the QLoRA training model.
++        # Skip it on 32 GiB GPUs; the saved adapter can be validated in a separate inference pod.
++        if args.bnb_quantization_config_path is None:
++            # Final inference
++            # Load previous pipeline
++            pipeline = FluxPipeline.from_pretrained(
++                args.pretrained_model_name_or_path,
++                revision=args.revision,
++                variant=args.variant,
+                 torch_dtype=weight_dtype,
+             )
++            # load attention processors
++            pipeline.load_lora_weights(args.output_dir)
++
++            # run inference
++            images = []
++            if args.validation_prompt and args.num_validation_images > 0:
++                pipeline_args = {"prompt": args.validation_prompt}
++                images = log_validation(
++                    pipeline=pipeline,
++                    args=args,
++                    accelerator=accelerator,
++                    pipeline_args=pipeline_args,
++                    epoch=epoch,
++                    is_final_validation=True,
++                    torch_dtype=weight_dtype,
++                )
+ 
+         if args.push_to_hub:
+             save_model_card(
