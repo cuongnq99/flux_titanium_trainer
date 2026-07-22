@@ -1,0 +1,224 @@
+{
+  "model": "/workspace/models/FLUX.1-dev",
+  "output_dir": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+  "trigger": "despoints_dp60",
+  "product_class": "titanium eyeglasses",
+  "seed": 6060,
+  "steps": 28,
+  "guidance": 3.5,
+  "scale": 0.9,
+  "height": 1024,
+  "width": 1024,
+  "items": [
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/front_seed6060.png",
+      "prompt_name": "front",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, exact front view, clean white background, symmetrical frame"
+    },
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/three_quarter_seed6060.png",
+      "prompt_name": "three_quarter",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, 45 degree three quarter view, accurate bridge and thin temples"
+    },
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/side_seed6060.png",
+      "prompt_name": "side",
+      "prompt": "strict side profile product photograph of despoints_dp60 titanium eyeglasses, accurate hinge, temple length and ear tip, white background"
+    },
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/wearing_seed6060.png",
+      "prompt_name": "wearing",
+      "prompt": "Asian adult wearing despoints_dp60 titanium eyeglasses, neutral expression, three quarter portrait, clean studio lighting"
+    },
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/macro_seed6060.png",
+      "prompt_name": "macro",
+      "prompt": "macro product photograph of the hinge and nose pad of despoints_dp60 titanium eyeglasses, realistic titanium texture"
+    },
+    {
+      "checkpoint": "checkpoint-500",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-500",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-500/stress_seed6060.png",
+      "prompt_name": "stress",
+      "prompt": "despoints_dp60 titanium eyeglasses worn by a different model outdoors in natural light, accurate product identity and proportions"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/front_seed6060.png",
+      "prompt_name": "front",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, exact front view, clean white background, symmetrical frame"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/three_quarter_seed6060.png",
+      "prompt_name": "three_quarter",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, 45 degree three quarter view, accurate bridge and thin temples"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/side_seed6060.png",
+      "prompt_name": "side",
+      "prompt": "strict side profile product photograph of despoints_dp60 titanium eyeglasses, accurate hinge, temple length and ear tip, white background"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/wearing_seed6060.png",
+      "prompt_name": "wearing",
+      "prompt": "Asian adult wearing despoints_dp60 titanium eyeglasses, neutral expression, three quarter portrait, clean studio lighting"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/macro_seed6060.png",
+      "prompt_name": "macro",
+      "prompt": "macro product photograph of the hinge and nose pad of despoints_dp60 titanium eyeglasses, realistic titanium texture"
+    },
+    {
+      "checkpoint": "checkpoint-600",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-600",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-600/stress_seed6060.png",
+      "prompt_name": "stress",
+      "prompt": "despoints_dp60 titanium eyeglasses worn by a different model outdoors in natural light, accurate product identity and proportions"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/front_seed6060.png",
+      "prompt_name": "front",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, exact front view, clean white background, symmetrical frame"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/three_quarter_seed6060.png",
+      "prompt_name": "three_quarter",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, 45 degree three quarter view, accurate bridge and thin temples"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/side_seed6060.png",
+      "prompt_name": "side",
+      "prompt": "strict side profile product photograph of despoints_dp60 titanium eyeglasses, accurate hinge, temple length and ear tip, white background"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/wearing_seed6060.png",
+      "prompt_name": "wearing",
+      "prompt": "Asian adult wearing despoints_dp60 titanium eyeglasses, neutral expression, three quarter portrait, clean studio lighting"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/macro_seed6060.png",
+      "prompt_name": "macro",
+      "prompt": "macro product photograph of the hinge and nose pad of despoints_dp60 titanium eyeglasses, realistic titanium texture"
+    },
+    {
+      "checkpoint": "checkpoint-700",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-700",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-700/stress_seed6060.png",
+      "prompt_name": "stress",
+      "prompt": "despoints_dp60 titanium eyeglasses worn by a different model outdoors in natural light, accurate product identity and proportions"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/front_seed6060.png",
+      "prompt_name": "front",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, exact front view, clean white background, symmetrical frame"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/three_quarter_seed6060.png",
+      "prompt_name": "three_quarter",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, 45 degree three quarter view, accurate bridge and thin temples"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/side_seed6060.png",
+      "prompt_name": "side",
+      "prompt": "strict side profile product photograph of despoints_dp60 titanium eyeglasses, accurate hinge, temple length and ear tip, white background"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/wearing_seed6060.png",
+      "prompt_name": "wearing",
+      "prompt": "Asian adult wearing despoints_dp60 titanium eyeglasses, neutral expression, three quarter portrait, clean studio lighting"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/macro_seed6060.png",
+      "prompt_name": "macro",
+      "prompt": "macro product photograph of the hinge and nose pad of despoints_dp60 titanium eyeglasses, realistic titanium texture"
+    },
+    {
+      "checkpoint": "checkpoint-800",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint-800",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/checkpoint-800/stress_seed6060.png",
+      "prompt_name": "stress",
+      "prompt": "despoints_dp60 titanium eyeglasses worn by a different model outdoors in natural light, accurate product identity and proportions"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/front_seed6060.png",
+      "prompt_name": "front",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, exact front view, clean white background, symmetrical frame"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/three_quarter_seed6060.png",
+      "prompt_name": "three_quarter",
+      "prompt": "studio product photograph of despoints_dp60 titanium eyeglasses, 45 degree three quarter view, accurate bridge and thin temples"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/side_seed6060.png",
+      "prompt_name": "side",
+      "prompt": "strict side profile product photograph of despoints_dp60 titanium eyeglasses, accurate hinge, temple length and ear tip, white background"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/wearing_seed6060.png",
+      "prompt_name": "wearing",
+      "prompt": "Asian adult wearing despoints_dp60 titanium eyeglasses, neutral expression, three quarter portrait, clean studio lighting"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/macro_seed6060.png",
+      "prompt_name": "macro",
+      "prompt": "macro product photograph of the hinge and nose pad of despoints_dp60 titanium eyeglasses, realistic titanium texture"
+    },
+    {
+      "checkpoint": "final",
+      "lora": "/workspace/output/despoints_dp60_flux_lora_rtx5090",
+      "file": "/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review/final/stress_seed6060.png",
+      "prompt_name": "stress",
+      "prompt": "despoints_dp60 titanium eyeglasses worn by a different model outdoors in natural light, accurate product identity and proportions"
+    }
+  ]
+}

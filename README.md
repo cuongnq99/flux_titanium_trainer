@@ -122,7 +122,7 @@ Test và so sánh nhiều checkpoint:
 Mặc định script sẽ test `checkpoint-500`, `checkpoint-600`, `checkpoint-700`, `checkpoint-800` và LoRA final. Kết quả nằm trong:
 
 ```text
-/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review
+/workspace/despoints_flux_titanium_trainer/reviews/dp60_checkpoint_review
 ```
 
 Trong đó mỗi checkpoint có ảnh riêng, đồng thời có các file `compare_*.jpg` để xem cùng một prompt qua nhiều checkpoint.

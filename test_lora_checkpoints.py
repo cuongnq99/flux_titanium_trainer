@@ -116,7 +116,9 @@ def main() -> None:
     trigger = args.trigger or env.get("TRIGGER") or "despoints_dp60"
     product_class = args.product_class or env.get("PRODUCT_CLASS") or "titanium eyeglasses"
     seed = args.seed if args.seed is not None else int(env.get("SEED", "6060"))
-    review_dir = Path(args.review_dir or output_dir / "checkpoint_review")
+    project_dir = Path(__file__).resolve().parent
+    product_code = env.get("PRODUCT_CODE", "product").lower()
+    review_dir = Path(args.review_dir or project_dir / "reviews" / f"{product_code}_checkpoint_review")
     review_dir.mkdir(parents=True, exist_ok=True)
 
     if not output_dir.exists():
