@@ -113,6 +113,32 @@ python test_product_lora.py \
   --output /workspace/output/despoints_dp60_tests
 ```
 
+Test và so sánh nhiều checkpoint:
+
+```bash
+./test_lora_checkpoints.py --config configs/dp60.env
+```
+
+Mặc định script sẽ test `checkpoint-500`, `checkpoint-600`, `checkpoint-700`, `checkpoint-800` và LoRA final. Kết quả nằm trong:
+
+```text
+/workspace/output/despoints_dp60_flux_lora_rtx5090/checkpoint_review
+```
+
+Trong đó mỗi checkpoint có ảnh riêng, đồng thời có các file `compare_*.jpg` để xem cùng một prompt qua nhiều checkpoint.
+
+Test tất cả checkpoint:
+
+```bash
+./test_lora_checkpoints.py --config configs/dp60.env --checkpoints all
+```
+
+Test một nhóm checkpoint cụ thể:
+
+```bash
+./test_lora_checkpoints.py --config configs/dp60.env --checkpoints checkpoint-600 checkpoint-700 final
+```
+
 ## Profile RTX PRO 4500 32 GB
 - 1024 px, bf16
 - rank 32
