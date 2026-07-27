@@ -34,7 +34,7 @@ Ba biến này quyết định toàn bộ run:
 ```env
 DATASET_SOURCE="/workspace/datasets/DP60_black_v4"
 PREPARED_DATASET="/workspace/prepared/despoints_dp60_black_v4_clean"
-OUTPUT_DIR="/workspace/output/despoints_dp60_black_v4_r600_flux_lora_rtx5090"
+OUTPUT_DIR="/workspace/despoints_flux_titanium_trainer/output/despoints_dp60_black_v4_r500_side3_flux_lora_rtx5090"
 ```
 
 Luồng xử lý:
@@ -169,19 +169,35 @@ REVIEW_PROMPT_SUITE="configs/review_prompts/eyewear_product.json"
 Đếm số ảnh trước khi render:
 
 ```bash
-./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --checkpoints checkpoint-400 checkpoint-600   --include-control   --prompt-suite minimal   --dry-run
+./test_lora_checkpoints.py \
+  --config configs/dp60_black_v4.env \
+  --checkpoints checkpoint-200 checkpoint-300 checkpoint-400 checkpoint-500 \
+  --include-control \
+  --prompt-suite minimal \
+  --dry-run
 ```
 
 Test gọn:
 
 ```bash
-./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --checkpoints checkpoint-400 checkpoint-600   --seeds 6061   --scales 1.0   --include-control   --prompt-suite minimal   --batch-size 1
+./test_lora_checkpoints.py \
+  --config configs/dp60_black_v4.env \
+  --checkpoints checkpoint-200 checkpoint-300 checkpoint-400 checkpoint-500 \
+  --seeds 6061 \
+  --scales 0.8 0.9 1.0 \
+  --include-control \
+  --prompt-suite minimal \
+  --batch-size 1
 ```
 
 Dùng prompt file khác:
 
 ```bash
-./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --prompt-file configs/review_prompts/eyewear_product.json   --prompt-suite basic   --checkpoints checkpoint-400 checkpoint-600
+./test_lora_checkpoints.py \
+  --config configs/dp60_black_v4.env \
+  --prompt-file configs/review_prompts/eyewear_product.json \
+  --prompt-suite basic \
+  --checkpoints checkpoint-200 checkpoint-300 checkpoint-400 checkpoint-500
 ```
 
 Kết quả nằm trong `reviews/<config>_checkpoint_review/<timestamp>/`.
@@ -216,27 +232,37 @@ Review dry-run hoặc render minimal:
 Có thể override checkpoint/scale/seed:
 
 ```bash
-CHECKPOINTS="checkpoint-300 checkpoint-400 checkpoint-500" SCALES="0.9 1.0" SEEDS="6061"   ./run_product_workflow.sh configs/dp60_black_v4.env --review-dry-run
+CHECKPOINTS="checkpoint-200 checkpoint-300 checkpoint-400 checkpoint-500" \
+SCALES="0.8 0.9 1.0" \
+SEEDS="6061" \
+  ./run_product_workflow.sh configs/dp60_black_v4.env --review-dry-run
 ```
 
 ## 10. Config DP60 black v4 hiện tại
+
+Ghi chú quyết định retrain hiện tại:
+
+- Log cũ `logs/dp60_black_v4_20260725T054529Z.log` train 1000 steps với 39 examples, chưa dùng category repeat; tất cả checkpoint review đều không đạt.
+- Config mới giảm còn 500 steps để tránh overfit dataset nhỏ.
+- `side:3 wearing:2` tăng trọng số form side/wearing vì raw side chỉ 7 ảnh và đây là phần dễ sai form nhất.
+- Output đặt trong project, dưới `output/`, và đã được `.gitignore` bỏ qua.
 
 [configs/dp60_black_v4.env](configs/dp60_black_v4.env) đang đặt baseline retrain sạch:
 
 ```env
 TRIGGER="despoints_dp60_black"
 PREPARED_DATASET="/workspace/prepared/despoints_dp60_black_v4_clean"
-OUTPUT_DIR="/workspace/output/despoints_dp60_black_v4_r600_flux_lora_rtx5090"
+OUTPUT_DIR="/workspace/despoints_flux_titanium_trainer/output/despoints_dp60_black_v4_r500_side3_flux_lora_rtx5090"
 IDENTITY_APPEND_MODE="off"
 FAIL_ON_IDENTITY_APPENDED="1"
 DATASET_MANIFEST="/workspace/datasets/DP60_black_v4/manifest_train.csv"
-CATEGORY_REPEATS="side:2 wearing:2"
-MAX_TRAIN_STEPS="600"
+CATEGORY_REPEATS="side:3 wearing:2"
+MAX_TRAIN_STEPS="500"
 CHECKPOINT_STEPS="100"
 ALLOW_EXISTING_OUTPUT="0"
 ```
 
-Với 39 ảnh gốc và `CATEGORY_REPEATS="side:2 wearing:2"`, metadata train có 52 dòng weighted. `MAX_TRAIN_STEPS=600` là baseline vừa phải; review các checkpoint giữa thay vì mặc định final là tốt nhất.
+Với 39 ảnh gốc và `CATEGORY_REPEATS="side:3 wearing:2"`, metadata train có 59 dòng weighted: front=5, angle_45=13, side=21, macro=8, wearing=12. `MAX_TRAIN_STEPS=500` là baseline retrain mới; review checkpoint 200/300/400/500 và không chọn final chỉ vì nó là cuối.
 
 ## 11. Giữ lịch sử Codex trên ổ persistent
 
