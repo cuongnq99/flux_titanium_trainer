@@ -1,0 +1,9 @@
+{
+  "description": "Tiny prompt suite for smoke tests.",
+  "prompts": {
+    "front_token_only": "studio product photograph of {token}, exact front view, clean white background, product catalog accuracy",
+    "side_left": "strict left side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+    "wearing_token_only": "controlled studio portrait of an adult wearing {token}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+    "macro_hinge": "macro product photograph of {base}, {identity}, hinge, clear nose pads, slim rim, realistic material texture, product catalog accuracy"
+  }
+}

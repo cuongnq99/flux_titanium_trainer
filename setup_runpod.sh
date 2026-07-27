@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 WORKSPACE="${WORKSPACE:-/workspace}"
+DIFFUSERS_REF="${DIFFUSERS_REF:-}" # set to a tested commit/tag for reproducible installs
+ALLOW_LATEST_DIFFUSERS="${ALLOW_LATEST_DIFFUSERS:-0}" # 1 = cho phép clone/pull latest khi chưa pin ref
 VENV="$WORKSPACE/.venv-despoints-flux"
 TMPDIR="${TMPDIR:-$WORKSPACE/.tmp}"
 PIP_CACHE_DIR="${PIP_CACHE_DIR:-$WORKSPACE/.cache/pip}"
@@ -49,10 +51,31 @@ else:
     print("Cảnh báo: PyTorch đã cài, nhưng pod hiện tại chưa thấy NVIDIA GPU/driver.")
 PY
 cd "$WORKSPACE"
-if [[ ! -d diffusers/.git ]]; then git clone https://github.com/huggingface/diffusers.git; fi
+if [[ ! -d diffusers/.git ]]; then
+  if [[ -z "$DIFFUSERS_REF" && "$ALLOW_LATEST_DIFFUSERS" != "1" ]]; then
+    cat >&2 <<'EOF'
+Chưa có /workspace/diffusers và DIFFUSERS_REF đang trống.
+Production setup không clone latest ngầm để tránh môi trường trôi theo thời gian.
+
+Chọn một trong hai cách:
+  DIFFUSERS_REF="<tested-commit-or-tag>" ./setup_runpod.sh
+  ALLOW_LATEST_DIFFUSERS=1 ./setup_runpod.sh
+EOF
+    exit 1
+  fi
+  git clone https://github.com/huggingface/diffusers.git
+fi
 git config --global --add safe.directory "$WORKSPACE/diffusers" || true
+git config --global --add safe.directory "$WORKSPACE/despoints_flux_titanium_trainer" || true
 cd diffusers
-git pull --ff-only
+if [[ -n "$DIFFUSERS_REF" ]]; then
+  git fetch --all --tags
+  git checkout "$DIFFUSERS_REF"
+elif [[ "$ALLOW_LATEST_DIFFUSERS" == "1" ]]; then
+  git pull --ff-only
+else
+  echo "Giữ nguyên diffusers hiện có; set DIFFUSERS_REF hoặc ALLOW_LATEST_DIFFUSERS=1 nếu muốn đổi version."
+fi
 pip install -e .
 pip install -r examples/dreambooth/requirements_flux.txt
 pip install bitsandbytes tensorboard pillow datasets

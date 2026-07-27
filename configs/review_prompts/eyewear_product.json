@@ -1,0 +1,38 @@
+{
+  "description": "Default eyewear product review prompts for FLUX LoRA checkpoint comparison.",
+  "suites": {
+    "minimal": {
+      "front_token_only": "studio product photograph of {token}, exact front view, clean white background, product catalog accuracy",
+      "side_left": "strict left side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+      "wearing_token_only": "controlled studio portrait of an adult wearing {token}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "macro_hinge": "macro product photograph of {base}, {identity}, hinge, clear nose pads, slim rim, realistic material texture, product catalog accuracy"
+    },
+    "basic": {
+      "front_token_only": "studio product photograph of {token}, exact front view, clean white background, product catalog accuracy",
+      "front_identity": "studio product photograph of {base}, {identity}, exact front view, clean white background, symmetrical frame, product catalog accuracy",
+      "three_quarter_left": "studio product photograph of {base}, {identity}, left 45 degree three quarter view, accurate bridge, thin temples, product catalog accuracy",
+      "side_left": "strict left side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+      "wearing_token_only": "controlled studio portrait of an adult wearing {token}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "wearing_three_quarter": "controlled studio 3/4 portrait of an adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "macro_hinge": "macro product photograph of {base}, {identity}, hinge, clear nose pads, slim rim, realistic material texture, product catalog accuracy",
+      "product_lifestyle": "lifestyle product photograph of {base}, {identity}, eyeglasses placed on a clean desk, natural light, preserve exact frame shape and proportions"
+    },
+    "full": {
+      "front_token_only": "studio product photograph of {token}, exact front view, clean white background, product catalog accuracy",
+      "front_identity": "studio product photograph of {base}, {identity}, exact front view, clean white background, symmetrical frame, product catalog accuracy",
+      "three_quarter_left": "studio product photograph of {base}, {identity}, left 45 degree three quarter view, accurate bridge, thin temples, product catalog accuracy",
+      "three_quarter_right": "studio product photograph of {base}, {identity}, right 45 degree three quarter view, accurate bridge, thin temples, product catalog accuracy",
+      "side_left": "strict left side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+      "side_right": "strict right side profile product photograph of {base}, {identity}, accurate hinge, temple length and ear tip, clean white background, product catalog accuracy",
+      "wearing_token_only": "controlled studio portrait of an adult wearing {token}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "wearing_front": "controlled studio front portrait of an adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "wearing_three_quarter": "controlled studio 3/4 portrait of an adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, neutral expression, product fit accuracy",
+      "wearing_side": "controlled studio side profile portrait of an adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, product fit accuracy",
+      "macro_hinge": "macro product photograph of {base}, {identity}, hinge, clear nose pads, slim rim, realistic material texture, product catalog accuracy",
+      "macro_temple_tip": "macro product photograph of {base}, {identity}, slim temple and temple tip detail, realistic material texture, product catalog accuracy",
+      "product_lifestyle": "lifestyle product photograph of {base}, {identity}, eyeglasses placed on a clean desk, natural light, preserve exact frame shape and proportions",
+      "wearing_stress": "outdoor portrait of a different adult wearing the same exact {base}, {identity}, eyeglasses clearly visible, natural light, preserve exact frame shape and proportions"
+    },
+    "none": {}
+  }
+}

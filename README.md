@@ -1,194 +1,261 @@
 # Despoints FLUX.1-dev Product LoRA Trainer
 
-Bộ script dùng chung cho nhiều mã gọng titanium. Mỗi SKU chỉ cần sao chép `configs/product.example.env` thành một file riêng, ví dụ `configs/dp60.env`, rồi đổi PRODUCT_CODE, TRIGGER và đường dẫn dataset/output.
+Bộ script production-oriented để chuẩn bị dataset, train FLUX LoRA/QLoRA cho gọng kính Despoints và review checkpoint theo cách có thể tái lập. Mục tiêu: train/retrain nhiều sản phẩm mà luôn biết rõ dataset, config, code patch, môi trường và checkpoint nào tạo ra kết quả.
 
-## 1. Cài trên RunPod
+## 1. Cài đặt RunPod
+
 ```bash
-cd /workspace
-unzip despoints_flux_titanium_trainer.zip
-cd despoints_flux_titanium_trainer
+cd /workspace/despoints_flux_titanium_trainer
 ./setup_runpod.sh
 source /workspace/.venv-despoints-flux/bin/activate
 hf auth login
 ```
 
-### Giữ lịch sử chat Codex khi pod reset
-RunPod thường mất dữ liệu trong `/root` khi tạo lại pod. Để giữ chat, attachment và trạng thái Codex, chuyển `/root/.codex` sang ổ persistent `/workspace` rồi symlink lại:
+Production setup không clone/pull Diffusers latest ngầm khi chưa có `/workspace/diffusers`. Chọn một trong hai cách:
 
 ```bash
-mkdir -p /workspace/codex_home
-rsync -a /root/.codex/ /workspace/codex_home/
-
-mv /root/.codex /root/.codex.local.backup
-ln -s /workspace/codex_home /root/.codex
+DIFFUSERS_REF="<tested-commit-or-tag>" ./setup_runpod.sh
+ALLOW_LATEST_DIFFUSERS=1 ./setup_runpod.sh
 ```
 
-Ở lần mở pod sau, chạy trước khi mở Codex:
+Kiểm tra môi trường sau setup hoặc khi mở pod GPU:
 
 ```bash
-if [ -d /root/.codex ] && [ ! -L /root/.codex ]; then
-  mv /root/.codex /root/.codex.boot.backup.$(date +%s)
-fi
-
-ln -s /workspace/codex_home /root/.codex
+./verify_environment.py --diffusers-dir /workspace/diffusers
+./verify_environment.py --require-gpu
 ```
 
-Các file chat nằm chủ yếu trong `/root/.codex/sessions`, còn file paste/log nằm trong `/root/.codex/attachments`. Nếu ổ mạng dùng chung, không nên lưu toàn bộ `/root/.codex` vì có thể chứa `auth.json`.
+Report được lưu ở `environment_reports/<timestamp>.json`.
 
-## 2. Tạo config cho SKU
-```bash
-cp configs/product.example.env configs/dp60.env
-nano configs/dp60.env
+## 2. Luồng dữ liệu
+
+Ba biến này quyết định toàn bộ run:
+
+```env
+DATASET_SOURCE="/workspace/datasets/DP60_black_v4"
+PREPARED_DATASET="/workspace/prepared/despoints_dp60_black_v4_clean"
+OUTPUT_DIR="/workspace/output/despoints_dp60_black_v4_r600_flux_lora_rtx5090"
 ```
-Trigger đề xuất: `despoints_dp60`, `despoints_dp61`, ...; luôn dùng chữ thường, không khoảng trắng.
-
-### Các đường dẫn quan trọng
-Trong mỗi file config, ba biến này quyết định toàn bộ luồng dữ liệu:
-
-```bash
-DATASET_SOURCE="/workspace/datasets/DP60_V2"
-PREPARED_DATASET="/workspace/prepared/despoints_dp60"
-OUTPUT_DIR="/workspace/output/despoints_dp60_flux_lora_rtx5090"
-```
-
-- `DATASET_SOURCE`: thư mục ảnh gốc của sản phẩm. Đây là dữ liệu thô do mình upload/copy vào pod hoặc ổ mạng.
-- `PREPARED_DATASET`: thư mục dataset đã được chuẩn hóa để trainer đọc được. Script prepare sẽ tạo `metadata.jsonl`, `dataset_report.json` và ảnh đã qua kiểm tra/copy.
-- `OUTPUT_DIR`: thư mục lưu checkpoint, log TensorBoard và file LoRA sau khi train.
 
 Luồng xử lý:
 
 ```text
 DATASET_SOURCE
+  -> audit_dataset.py
   -> prepare_from_config.sh
 PREPARED_DATASET
   -> train_flux_product_lora.sh
 OUTPUT_DIR
+  -> test_lora_checkpoints.py
+reviews/
 ```
 
-Nên đặt cả `DATASET_SOURCE`, `PREPARED_DATASET`, `OUTPUT_DIR`, `/workspace/models`, `/workspace/cache` và `/workspace/.venv-despoints-flux` trên ổ persistent/network volume. Nếu pod bị xóa mà các thư mục này nằm trên disk tạm, lần sau sẽ phải copy model, tạo venv và prepare dataset lại từ đầu.
+`OUTPUT_DIR` không được dùng chung cho các lần retrain khác cấu hình. Train script sẽ tự dừng nếu thư mục đã có `checkpoint-*`, final LoRA hoặc `train_runs` mà bạn không set `RESUME_FROM_CHECKPOINT` hoặc `ALLOW_EXISTING_OUTPUT=1`.
 
-## 3. Chuẩn bị dataset
-```bash
-./prepare_from_config.sh configs/dp60.env
-```
-Script tự bỏ `reject`, kiểm tra caption, ảnh hỏng, file trùng, tỷ lệ synthetic và số ảnh từng góc.
+## 3. Tạo config sản phẩm mới
 
-## 4. Train
-```bash
-./train_flux_product_lora.sh configs/dp60.env
-```
-
-Khuyến nghị chạy qua `tmux` để không bị ngắt nếu đóng terminal:
+Không copy tay từ DP60 nếu có thể. Dùng scaffold:
 
 ```bash
-./train_flux_tmux.sh configs/dp60.env dp60
+./create_product_config.py   --product-code DP61_BLACK   --trigger despoints_dp61_black   --product-class "black titanium eyeglasses"   --identity "wide rectangular black titanium eyeglasses, thin metal rim, clear nose pads, slim straight temples"   --dataset /workspace/datasets/DP61_black_v1   --steps 600
 ```
+
+Script tạo `configs/<dataset-or-name>.env`, tự gợi ý các bước tiếp theo.
+
+## 4. Audit dataset trước train
+
+```bash
+./audit_dataset.py --config configs/dp60_black_v4.env
+```
+
+Audit kiểm:
+
+- số ảnh theo category;
+- ảnh thiếu caption, ảnh lỗi, ảnh trùng hash;
+- near-duplicate đơn giản bằng aHash;
+- caption thiếu trigger/product_class/identity;
+- manifest có category ngoài `CATEGORIES`;
+- contact sheet theo category.
+
+Output nằm ở:
+
+```text
+dataset_audits/<config>/<timestamp>/
+  report.json
+  contact_sheet_<category>.jpg
+```
+
+Nếu có `errors`, script exit code 1. Warnings không chặn, nhưng nên xem trước khi train.
+
+## 5. Caption identity: tránh bẫy lặp caption
+
+Với dataset đã caption chi tiết như `DP60_black_v4`, dùng:
+
+```env
+IDENTITY_APPEND_MODE="off"
+FAIL_ON_IDENTITY_APPENDED="1"
+```
+
+Sau prepare, bắt buộc kiểm tra:
+
+```text
+identity_appended_count: 0
+```
+
+Các mode:
+
+- `off`: không nối `PRODUCT_IDENTITY`;
+- `smart`: chỉ nối nếu caption chưa bao phủ đủ identity;
+- `always`: nối nếu chưa có nguyên chuỗi identity.
+
+## 6. Chuẩn bị dataset
+
+```bash
+./prepare_from_config.sh configs/dp60_black_v4.env
+```
+
+Prepare sẽ:
+
+- dùng `DATASET_MANIFEST` nếu có;
+- fail nếu manifest có category ngoài `CATEGORIES`, trừ khi `ALLOW_EXTRA_CATEGORIES=1`;
+- bỏ ảnh synthetic nếu `EXCLUDE_SYNTHETIC=1`;
+- bỏ ảnh thiếu caption, ảnh lỗi, ảnh trùng hash;
+- tạo `metadata.jsonl`, `dataset_report.json`, `skipped_report.json`;
+- hỗ trợ `CATEGORY_REPEATS`, ví dụ `side:2 wearing:2`.
+
+## 7. Train an toàn bằng tmux
+
+```bash
+./train_flux_tmux.sh configs/dp60_black_v4.env
+```
+
+Nếu không truyền session, script tự dùng `train_<config>`, ví dụ `train_dp60_black_v4`.
 
 Xem tiến trình:
 
 ```bash
-tmux attach -t dp60
+tmux attach -t train_dp60_black_v4
 ```
 
-Thoát khỏi màn hình tmux nhưng vẫn giữ train chạy:
+Theo dõi log:
+
+```bash
+tail -f logs/latest_dp60_black_v4.log
+tail -f logs/latest.log
+```
+
+Train script lưu provenance trong:
 
 ```text
-Ctrl+B, rồi D
+$OUTPUT_DIR/train_runs/<config>_<timestamp>/
 ```
 
-Resume:
-```bash
-RESUME_FROM_CHECKPOINT=latest ./train_flux_product_lora.sh configs/dp60.env
-```
-Theo dõi:
-```bash
-tensorboard --logdir /workspace/output --bind_all
-```
+Có `config.env`, `dataset_report.json`, `metadata.sha256`, `patched_trainer.py`, `patched_trainer.sha256`, `package_versions.json`, `nvidia_smi.txt`, `train_command.sh` và git metadata nếu đọc được.
 
-## 5. Test
-```bash
-python test_product_lora.py \
-  --lora /workspace/output/despoints_dp60_flux_lora \
-  --trigger despoints_dp60 \
-  --output /workspace/output/despoints_dp60_tests
-```
-
-Test và so sánh nhiều checkpoint:
+Dry-run trước train:
 
 ```bash
-./test_lora_checkpoints.py --config configs/dp60.env
+TRAIN_DRY_RUN=1 ./train_flux_product_lora.sh configs/dp60_black_v4.env
 ```
 
-Mặc định script sẽ test `checkpoint-500`, `checkpoint-600`, `checkpoint-700`, `checkpoint-800` và LoRA final. Kết quả nằm trong:
+## 8. Review checkpoint
+
+Prompt review mặc định lấy từ:
+
+```env
+REVIEW_PROMPT_SUITE="configs/review_prompts/eyewear_product.json"
+```
+
+Đếm số ảnh trước khi render:
+
+```bash
+./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --checkpoints checkpoint-400 checkpoint-600   --include-control   --prompt-suite minimal   --dry-run
+```
+
+Test gọn:
+
+```bash
+./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --checkpoints checkpoint-400 checkpoint-600   --seeds 6061   --scales 1.0   --include-control   --prompt-suite minimal   --batch-size 1
+```
+
+Dùng prompt file khác:
+
+```bash
+./test_lora_checkpoints.py   --config configs/dp60_black_v4.env   --prompt-file configs/review_prompts/eyewear_product.json   --prompt-suite basic   --checkpoints checkpoint-400 checkpoint-600
+```
+
+Kết quả nằm trong `reviews/<config>_checkpoint_review/<timestamp>/`.
+
+## 9. One-command workflow
+
+Kiểm tra an toàn trước khi train:
+
+```bash
+./run_product_workflow.sh configs/dp60_black_v4.env --all-safe
+```
+
+Tương đương:
 
 ```text
-/workspace/despoints_flux_titanium_trainer/reviews/dp60_checkpoint_review
+audit -> prepare -> train dry-run
 ```
 
-Trong đó mỗi checkpoint có ảnh riêng, đồng thời có các file `compare_*.jpg` để xem cùng một prompt qua nhiều checkpoint.
-
-Nếu ảnh `wearing` hoặc `identity_stress` ra sai form kính, kiểm tra lại `PRODUCT_IDENTITY` và caption train trước khi kết luận checkpoint hỏng. Các prompt có người đeo/ngữ cảnh đời thường dễ làm FLUX quay về kính chung nếu caption chỉ mô tả `titanium eyeglasses` quá ngắn.
-
-Test tất cả checkpoint:
+Train tmux:
 
 ```bash
-./test_lora_checkpoints.py --config configs/dp60.env --checkpoints all
+./run_product_workflow.sh configs/dp60_black_v4.env --train-tmux
 ```
 
-Test một nhóm checkpoint cụ thể:
+Review dry-run hoặc render minimal:
 
 ```bash
-./test_lora_checkpoints.py --config configs/dp60.env --checkpoints checkpoint-600 checkpoint-700 final
+./run_product_workflow.sh configs/dp60_black_v4.env --review-dry-run
+./run_product_workflow.sh configs/dp60_black_v4.env --review-minimal
 ```
 
-## Profile RTX PRO 4500 32 GB
-- 1024 px, bf16
-- rank 32
-- batch 1, gradient accumulation 4
-- transformer LoRA only; không train text encoder
-- 8-bit AdamW, cache latents, gradient checkpointing, TF32
-- số optimizer step tự tính theo image exposures, mặc định 650–1100
-
-Đối với dataset khoảng 85–90 ảnh, cấu hình mặc định thường ra khoảng 765–810 optimizer steps, tương đương khoảng 36 lượt nhìn/ảnh khi effective batch = 4. So sánh checkpoint 500, 600, 700, 800; không mặc định checkpoint cuối là tốt nhất.
-
-## Profile RTX 5090 32 GB
-Script hiện dùng QLoRA NF4 4-bit cho FLUX transformer để vừa VRAM 32 GB:
+Có thể override checkpoint/scale/seed:
 
 ```bash
-configs/flux_qlora_nf4.json
+CHECKPOINTS="checkpoint-300 checkpoint-400 checkpoint-500" SCALES="0.9 1.0" SEEDS="6061"   ./run_product_workflow.sh configs/dp60_black_v4.env --review-dry-run
 ```
 
-Cấu hình DP60 hiện tại:
+## 10. Config DP60 black v4 hiện tại
 
-- 1024 px
-- rank 32
-- batch 1, gradient accumulation 4
-- effective batch = 4
-- 850 optimizer steps
-- bf16, TF32, cache latents, gradient checkpointing
-- checkpoint mỗi 100 steps
+[configs/dp60_black_v4.env](configs/dp60_black_v4.env) đang đặt baseline retrain sạch:
 
-Khi train đúng, GPU RTX 5090 thường dùng khoảng 20–24 GB VRAM nhưng utilization có thể lên 95–99%. VRAM còn trống không có nghĩa là GPU đang nhàn; với FLUX, tốc độ thường bị giới hạn bởi compute và attention, không chỉ bởi dung lượng VRAM.
+```env
+TRIGGER="despoints_dp60_black"
+PREPARED_DATASET="/workspace/prepared/despoints_dp60_black_v4_clean"
+OUTPUT_DIR="/workspace/output/despoints_dp60_black_v4_r600_flux_lora_rtx5090"
+IDENTITY_APPEND_MODE="off"
+FAIL_ON_IDENTITY_APPENDED="1"
+DATASET_MANIFEST="/workspace/datasets/DP60_black_v4/manifest_train.csv"
+CATEGORY_REPEATS="side:2 wearing:2"
+MAX_TRAIN_STEPS="600"
+CHECKPOINT_STEPS="100"
+ALLOW_EXISTING_OUTPUT="0"
+```
 
-Muốn tận dụng thêm VRAM để tăng chất lượng, ưu tiên thử `RESOLUTION=1152` trước khi tăng rank. Với dataset 85–90 ảnh, `RANK=32` thường vẫn hợp lý hơn `RANK=64` vì rank quá cao dễ học thuộc ảnh sản phẩm.
+Với 39 ảnh gốc và `CATEGORY_REPEATS="side:2 wearing:2"`, metadata train có 52 dòng weighted. `MAX_TRAIN_STEPS=600` là baseline vừa phải; review các checkpoint giữa thay vì mặc định final là tốt nhất.
 
-Muốn tăng tốc mà giữ effective batch = 4, có thể thử:
+## 11. Giữ lịch sử Codex trên ổ persistent
+
+Nếu pod reset làm mất `/root`, symlink Codex home sang `/workspace`:
 
 ```bash
-TRAIN_BATCH_SIZE="2"
-GRAD_ACCUM="2"
+mkdir -p /workspace/codex_home
+rsync -a /root/.codex/ /workspace/codex_home/
+mv /root/.codex /root/.codex.local.backup
+ln -s /workspace/codex_home /root/.codex
 ```
 
-Nếu bị OOM thì quay lại:
+Ở pod mới, trước khi mở Codex:
 
 ```bash
-TRAIN_BATCH_SIZE="1"
-GRAD_ACCUM="4"
+if [ -d /root/.codex ] && [ ! -L /root/.codex ]; then
+  mv /root/.codex /root/.codex.boot.backup.$(date +%s)
+fi
+ln -s /workspace/codex_home /root/.codex
 ```
 
-## Dùng cho nhiều màu
-- Một LoRA theo model: caption từng ảnh phải ghi màu (`black`, `silver`, `gold`) để điều khiển màu.
-- Một LoRA theo SKU màu: đổi trigger, ví dụ `despoints_dp60_black`; nên có ít nhất 30–40 ảnh/colorway.
-
-## Nguyên tắc dataset titanium
-Ưu tiên ảnh side, hinge, nose pad, temple và wearing side profile. Ảnh synthetic nên dưới khoảng 10–15% và luôn giữ tiền tố SYN để truy vết.
+Không chia sẻ toàn bộ `/root/.codex` công khai vì có thể chứa token/auth.
